@@ -44,7 +44,7 @@ wrfm.from_file("path/to/model.wrfm", { buffer = buf, width = 40, height = 12 }):
 
 ## Status
 
-Pre-1.0; the API can change between releases. The current display-only rewrite is recorded under Unreleased in [CHANGELOG.md].
+Current release: 0.0.3 (2027-01-01). The API is pre-1.0 and can change between releases; see [CHANGELOG.md].
 
 ## Documentation
 
