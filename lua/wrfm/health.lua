@@ -134,7 +134,7 @@ function M.check()
 
   -- 6. Advisory: the wrfm CLI only matters for regenerating golden fixtures.
   if vim.fn.executable("wrfm") == 1 then
-    health.ok("wrfm CLI found on PATH (golden fixtures can be regenerated with `mise run golden`)")
+    health.ok("wrfm CLI found on PATH (golden fixtures can be regenerated with `just golden`)")
   else
     health.warn(
       "wrfm CLI not on PATH — only needed to regenerate golden fixtures, not to run this plugin"

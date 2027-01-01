@@ -1,5 +1,6 @@
 -- highlight config: hex color vs theme-group link, validation, live recolor.
-local helpers = require("helpers")
+local assert = require("tests.assert")
+local helpers = require("tests.helpers")
 local repo = helpers.repo_dir()
 dofile(repo .. "/plugin/wrfm.lua")
 

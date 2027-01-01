@@ -130,7 +130,7 @@ local function resource_lines()
     end
   end
   local cli = vim.fn.executable("wrfm") == 1 and "found"
-    or "not on PATH (only needed for `mise run golden`)"
+    or "not on PATH (only needed for `just golden`)"
   return {
     ("resources: active spin timers=%d file watchers=%d"):format(timers, watchers),
     ("wrfm CLI: %s"):format(cli),

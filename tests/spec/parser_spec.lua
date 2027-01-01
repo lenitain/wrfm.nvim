@@ -1,4 +1,5 @@
 -- Parser tests, absorbed from the original /tmp unit checks.
+local assert = require("tests.assert")
 local parser = require("wrfm.parser")
 
 describe("parser", function()
@@ -48,7 +49,7 @@ e 3 7
   end)
 
   it("programmatic fixture", function()
-    local helpers = require("helpers")
+    local helpers = require("tests.helpers")
     local text = helpers.fixture(helpers.fixture_cube())
     local data = parser.parse(text)
     assert.are.equal(8, #data.vertices, "fixture cube has 8 vertices")

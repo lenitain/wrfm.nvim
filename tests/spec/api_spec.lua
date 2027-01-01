@@ -1,5 +1,6 @@
 -- API surface: registry, multi-instance management, global switch, commands.
-local helpers = require("helpers")
+local assert = require("tests.assert")
+local helpers = require("tests.helpers")
 local repo = helpers.repo_dir()
 dofile(repo .. "/plugin/wrfm.lua")
 

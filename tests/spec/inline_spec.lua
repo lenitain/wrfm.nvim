@@ -2,8 +2,9 @@
 -- z_order compositing. The overlay draws braille extmarks on the host buffer's
 -- real text lines, so every test uses a multi-line buffer wide enough to host
 -- the artwork.
+local assert = require("tests.assert")
 local wrfm = require("wrfm")
-local helpers = require("helpers")
+local helpers = require("tests.helpers")
 
 local anvil = helpers.fixture_model("anvil-mini")
 local cube = helpers.fixture_model("cube")

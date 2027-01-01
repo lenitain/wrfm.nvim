@@ -1,35 +1,19 @@
-# Test artifacts
+# Neovim logs
+*.log
+
+# Generated help tags
+doc/tags
+
+# Test dependencies and artifacts
+.deps/
 .tests/
-/test
 
-# Environment and secrets
-.env
-.env.*
-*.private
-*.secret
-.actrc.local
-
-# LuaRocks
-.luarocks/
-*.rock
-*.src.rock
-
-# Editor
+# Editor/IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# OS
+# macOS metadata
 .DS_Store
-
-# Neovim logs
-/nvim.log
-
-# Generated help tags (doc/wrfm.txt is the source; `:helptags doc` writes this,
-# and plugin managers regenerate it on install/update)
-doc/tags
-
-# Golden fixtures are version-controlled (whitelist)
-# tests/fixtures/**/*.braille

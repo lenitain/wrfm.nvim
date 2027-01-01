@@ -1,0 +1,30 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (Neovim ${{ matrix.neovim_version }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        neovim_version: ["stable", "nightly"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim_version }}
+
+      - run: nvim --version
+
+      - run: nvim --headless -u NONE -l tests/run.lua

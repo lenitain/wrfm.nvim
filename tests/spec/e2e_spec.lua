@@ -1,6 +1,7 @@
 -- Headless end-to-end flows: float lifecycle, auto-spin, setters, user-close,
 -- bound-buffer mode, anchor-window mode, and the :Wrfm command surface.
-local helpers = require("helpers")
+local assert = require("tests.assert")
+local helpers = require("tests.helpers")
 local repo = helpers.repo_dir()
 dofile(repo .. "/plugin/wrfm.lua")
 

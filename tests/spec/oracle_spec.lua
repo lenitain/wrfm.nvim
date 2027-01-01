@@ -1,9 +1,10 @@
 -- Oracle regression: our Lua renderer must stay byte-identical to frames
 -- produced by the `wrfm` CLI (same rasterizer as the wireforge TUI).
--- Golden frames live in tests/fixtures/golden; regeneration is `mise run golden`.
+-- Golden frames live in tests/fixtures/golden; regeneration is `just golden`.
+local assert = require("tests.assert")
 local parser = require("wrfm.parser")
 local renderer = require("wrfm.renderer")
-local helpers = require("helpers")
+local helpers = require("tests.helpers")
 
 local uv = vim.uv or vim.loop
 
@@ -54,7 +55,7 @@ describe("oracle", function()
     local golden_dir = helpers.repo_dir() .. "/tests/fixtures/golden"
     local scandir = uv.fs_scandir(golden_dir)
     if not scandir then
-      pending("no golden fixtures directory (run: mise run golden)")
+      pending("no golden fixtures directory (run: just golden)")
       return
     end
     local names = {}

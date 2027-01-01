@@ -1,6 +1,7 @@
 -- Renderer math and frame-geometry tests, absorbed from the original unit checks.
+local assert = require("tests.assert")
 local renderer = require("wrfm.renderer")
-local helpers = require("helpers")
+local helpers = require("tests.helpers")
 
 local HALF_TAN = math.tan(math.rad(30))
 
