@@ -10,10 +10,12 @@ before_each = harness.before_each
 after_each = harness.after_each
 pending = harness.pending
 
-require("tests.spec.api_spec")
-require("tests.spec.e2e_spec")
+dofile(vim.fn.getcwd() .. "/plugin/wrfm.lua")
+
+require("tests.spec.animation_spec")
+require("tests.spec.command_spec")
+require("tests.spec.display_spec")
 require("tests.spec.highlight_spec")
-require("tests.spec.inline_spec")
 require("tests.spec.oracle_spec")
 require("tests.spec.parser_spec")
 require("tests.spec.renderer_spec")

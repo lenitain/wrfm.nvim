@@ -1,49 +1,57 @@
 # wrfm.nvim
 
-Braille wireframe viewer for Neovim. `wrfm.nvim` renders [.wrfm] 3D models as Unicode braille text in floating windows, bound buffers, and in-buffer previews, with live hot reload and auto-spin.
+Braille wireframe display for Neovim. `wrfm.nvim` renders [.wrfm] 3D models as spinning Unicode braille art in floating windows, inside any window, or inline in buffers. Braille output is plain UTF-8 text, so it renders over SSH, tmux, and tty without image protocols or terminal passthrough; the runtime is pure Lua with no dependency beyond Neovim.
 
-![wrfm.nvim showing its teapot dashboard logo, floating viewer and inline preview](assets/wrfm.nvim.gif)
+![wrfm.nvim showing a floating teapot wireframe and an inline teapot in a buffer](assets/wrfm.nvim.gif)
 
-Braille output is plain Unicode text, so views render over SSH, tmux, and tty without image protocols or terminal passthrough. The renderer is pure Lua with no runtime dependency beyond Neovim.
+The [wireforge] project owns the `.wrfm` format and model tooling.
 
-The [wireforge] project owns the [.wrfm] format and model tooling. [wrfm-skill] teaches coding agents to create, fix, and review `.wrfm` models.
+## Requirements
 
-## Quick start
+Neovim 0.11 or newer and a terminal font covering the Unicode Braille Patterns block (U+2800–U+28FF). See [INSTALL.md] for installation and troubleshooting.
 
-Neovim 0.11 or newer and a terminal font covering the Unicode Braille Patterns block (U+2800–U+28FF) are required. [INSTALL.md] covers package managers, manual installation, first-run verification, upgrades, removal, package layout, development, and troubleshooting.
+## Install
 
 ```lua
 -- lazy.nvim
 { "lenitain/wrfm.nvim", opts = {} }
 ```
 
-`setup()` is optional; every option has a default. Open a model in a floating viewer, list live viewers, and close them:
+`setup()` is optional; every option has a default. Package managers, manual installation, verification, and troubleshooting live in [INSTALL.md].
+
+## Quick start
+
+Open a model in a bordered floating viewer, then clear it:
 
 ```vim
 :Wrfm path/to/model.wrfm
-:WrfmList
 :WrfmClear
 ```
 
-Open a `.wrfm` buffer and attach an inline preview at the cursor, or detach it:
+From Lua, place a model in the editor grid, in a specific window, or inline in a buffer:
 
-```vim
-:WrfmHere
-:WrfmDetach
+```lua
+local wrfm = require("wrfm")
+local wireframe = wrfm.from_file("path/to/model.wrfm", { width = 44, height = 18 })
+wireframe:render() -- centered float; pass `window = win` to anchor inside a window
+wireframe:clear()
+
+local buf = vim.api.nvim_get_current_buf()
+wrfm.from_file("path/to/model.wrfm", { buffer = buf, width = 40, height = 12 }):render()
 ```
 
-An inline preview requires rendering to be enabled and a placement to be named (`at = "cursor"` or a fixed `{ line, col }`). [SPEC.md] covers placement, overlay and popup modes, compositing, hot reload, animation, and how configuration changes behavior.
+`frame()` returns raw braille lines for host-owned UIs. Placement rules and configuration effects live in [SPEC.md].
 
 ## Status
 
-The current release is 0.0.2 (2026-10-07). `wrfm.nvim` targets Neovim 0.11 and newer; the API is pre-1.0, and breaking changes are recorded in [CHANGELOG.md].
+Pre-1.0; the API can change between releases. The current display-only rewrite is recorded under Unreleased in [CHANGELOG.md].
 
 ## Documentation
 
-- [SPEC.md] — user-visible behavior: view forms, inline preview, commands, hot reload, animation, highlight, configuration effects, failure behavior
-- [INSTALL.md] — installation, first-run verification, upgrade from 0.0.1, uninstall, package layout, development workflow, troubleshooting
-- [DESIGN.md] — module ownership, render and watch pipelines, model lifecycle, failure mapping, design decisions, known limits
-- [PROTOCOL.md] — current-state field reference: `.wrfm` grammar, configuration fields, model options, Lua API, commands, diagnostics formats, messages
+- [SPEC.md] — user-visible behavior: placement, animation, appearance, lifecycle, configuration effects, limits
+- [INSTALL.md] — install, configuration, verification, upgrade, uninstall, development, troubleshooting
+- [DESIGN.md] — module ownership, display flow, target lifecycle, failure mapping, design decisions
+- [PROTOCOL.md] — `.wrfm` grammar, configuration and option fields, Lua API, commands, message templates, bounds
 - [CHANGELOG.md] — version history
 
 ## License
@@ -52,9 +60,8 @@ MIT. See [LICENSE].
 
 [.wrfm]: https://github.com/Vaishnav-Sabari-Girish/wireforge/tree/main/crates/wrfm
 [wireforge]: https://github.com/Vaishnav-Sabari-Girish/wireforge
-[wrfm-skill]: https://github.com/lenitain/wrfm-skill
-[INSTALL.md]: docs/INSTALL.md
 [SPEC.md]: docs/SPEC.md
+[INSTALL.md]: docs/INSTALL.md
 [DESIGN.md]: docs/DESIGN.md
 [PROTOCOL.md]: docs/PROTOCOL.md
 [CHANGELOG.md]: docs/CHANGELOG.md

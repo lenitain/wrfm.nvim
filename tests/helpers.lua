@@ -1,12 +1,5 @@
 -- Shared test utilities for wrfm.nvim specs.
--- Provides: path helpers, buffer helpers, env helpers, mock manager, fixture factory.
 local M = {}
-
-local uv = vim.uv or vim.loop
-
--- ---------------------------------------------------------------------------
--- Path helpers
--- ---------------------------------------------------------------------------
 
 function M.repo_dir()
   local here = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h")
@@ -27,32 +20,6 @@ function M.read_file(path)
   return text
 end
 
-function M.write_file(path, text)
-  local f = io.open(path, "w")
-  if not f then
-    error("cannot open " .. path .. " for writing", 0)
-  end
-  f:write(text)
-  f:close()
-end
-
--- ---------------------------------------------------------------------------
--- Buffer helpers
--- ---------------------------------------------------------------------------
-
-function M.load_buf(path)
-  local bufnr = vim.api.nvim_create_buf(true, false)
-  local text = M.read_file(path)
-  if not text then
-    error("cannot open " .. path, 0)
-  end
-  for _, line in ipairs(vim.split(text, "\n", { plain = true })) do
-    vim.api.nvim_buf_set_lines(bufnr, -1, -1, false, { line })
-  end
-  vim.bo[bufnr].modified = false
-  return bufnr
-end
-
 function M.braille_cells(bufnr)
   local count = 0
   for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
@@ -63,9 +30,52 @@ function M.braille_cells(bufnr)
   return count
 end
 
--- ---------------------------------------------------------------------------
--- Environment helpers (terminal size, wrfm state)
--- ---------------------------------------------------------------------------
+---Create a scratch buffer, optionally fill it, and show it in the current
+---window so inline previews are considered visible.
+---@param lines? string[]
+---@return integer bufnr
+function M.show_buffer(lines)
+  local buf = vim.api.nvim_create_buf(false, true)
+  if lines then
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  end
+  vim.api.nvim_win_set_buf(0, buf)
+  return buf
+end
+
+---Raw extmarks owned by the inline display target.
+---@param bufnr integer
+---@return any[]
+function M.inline_extmarks(bufnr)
+  local ns_id = vim.api.nvim_get_namespaces()["wrfm-inline"]
+  if not ns_id then
+    return {}
+  end
+  return vim.api.nvim_buf_get_extmarks(bufnr, ns_id, 0, -1, { details = true })
+end
+
+---Text lines held in the first inline extmark's virtual lines, plus details
+---and the raw mark tuple `{ id, row, col, details }`.
+---@param bufnr integer
+---@return string[]? lines
+---@return table? details
+---@return any[]? mark
+function M.virt_lines(bufnr)
+  local marks = M.inline_extmarks(bufnr)
+  if #marks == 0 then
+    return nil, nil, nil
+  end
+  local details = marks[1][4]
+  local lines = {}
+  for i, chunk in ipairs(details.virt_lines or {}) do
+    local text = {}
+    for _, part in ipairs(chunk) do
+      text[#text + 1] = part[1]
+    end
+    lines[i] = table.concat(text)
+  end
+  return lines, details, marks[1]
+end
 
 local _saved_env = {}
 
@@ -79,6 +89,16 @@ function M.prepare(opts)
   vim.o.cmdheight = 1
   local wrfm = require("wrfm")
   wrfm.clear()
+  local cfg = wrfm.config
+  cfg.highlight = "Yellow"
+  cfg.fps = 60
+  cfg.spin = true
+  cfg.spin_speed = 0.02
+  cfg.pitch = 23
+  cfg.fov = 60
+  cfg.distance = nil
+  cfg.default_width = 60
+  cfg.default_height = 24
 end
 
 function M.restore_env()
@@ -93,103 +113,23 @@ function M.restore_env()
   end
 end
 
--- ---------------------------------------------------------------------------
--- Mock manager — reliable stub/restore with automatic teardown
--- ---------------------------------------------------------------------------
--- Usage:
---   local mocks = helpers.mock_manager()
---   before_each(function() mocks:reset() end)
---   after_each(function()  mocks:restore_all() end)
---
---   -- in a test:
---   mocks:stub(vim, "notify_once", function(msg) ... end)
---   mocks:stub(model, "_repaint", function(self) ... end)
---   -- mocks are auto-restored in after_each
-
-local mock_meta = {}
-
-function mock_meta:reset()
-  self._stubs = {}
-end
-
-function mock_meta:stub(obj, key, replacement)
-  local original = obj[key]
-  self._stubs[#self._stubs + 1] = { obj = obj, key = key, original = original }
-  obj[key] = replacement
-  return original
-end
-
-function mock_meta:restore_all()
-  for i = #self._stubs, 1, -1 do
-    local s = self._stubs[i]
-    s.obj[s.key] = s.original
-  end
-  self._stubs = {}
-end
-
-M.mock_manager = setmetatable({}, {
-  __call = function()
-    local mgr = { _stubs = {} }
-    setmetatable(mgr, { __index = mock_meta })
-    return mgr
-  end,
-})
-
--- ---------------------------------------------------------------------------
--- Fixture factory — programmatic .wrfm model builder
--- ---------------------------------------------------------------------------
--- Usage:
---   local model_text = helpers.fixture({
---     vertices = { {0,0,0}, {1,0,0}, {0,1,0} },
---     edges = { {0,1}, {1,2}, {2,0} },
---   })
---   local path = helpers.tmp_fixture(model_text)
-
+---Build a `.wrfm` document from `{ vertices = ..., edges = ... }`.
+---@param spec { vertices: number[][], edges: number[][] }
+---@return string
 function M.fixture(spec)
-  local v = spec.vertices
-  local e = spec.edges
-  local groups = spec.groups
-
-  local lines = { "wrfm 1" }
-  local vcount = #v
-  if groups then
-    for _, g in ipairs(groups) do
-      vcount = vcount + #g.vertices
-    end
+  local vertices = spec.vertices
+  local edges = spec.edges
+  local lines = { "wrfm 1", ("vertices %d edges %d"):format(#vertices, #edges), "" }
+  for _, point in ipairs(vertices) do
+    lines[#lines + 1] = ("v %g %g %g"):format(point[1], point[2], point[3])
   end
-  lines[#lines + 1] = ("vertices %d edges %d"):format(vcount, #e)
   lines[#lines + 1] = ""
-
-  for _, p in ipairs(v) do
-    lines[#lines + 1] = ("v %g %g %g"):format(p[1], p[2], p[3])
-  end
-
-  if groups then
-    for _, g in ipairs(groups) do
-      lines[#lines + 1] = ""
-      lines[#lines + 1] = "group " .. g.name
-      for _, p in ipairs(g.vertices) do
-        lines[#lines + 1] = ("v %g %g %g"):format(p[1], p[2], p[3])
-      end
-    end
-  end
-
-  lines[#lines + 1] = ""
-  for _, edge in ipairs(e) do
+  for _, edge in ipairs(edges) do
     lines[#lines + 1] = ("e %d %d"):format(edge[1], edge[2])
   end
   lines[#lines + 1] = ""
-
   return table.concat(lines, "\n")
 end
-
-function M.tmp_fixture(text)
-  local path = vim.fn.tempname() .. ".wrfm"
-  M.write_file(path, text)
-  return path
-end
-
--- Pre-built fixture specs for common topologies.
 
 function M.fixture_cube()
   return {
@@ -217,59 +157,6 @@ function M.fixture_cube()
       { 2, 6 },
       { 3, 7 },
     },
-  }
-end
-
-function M.fixture_tetra()
-  return {
-    vertices = { { 1, 1, 1 }, { 1, -1, -1 }, { -1, 1, -1 }, { -1, -1, 1 } },
-    edges = { { 0, 1 }, { 0, 2 }, { 0, 3 }, { 1, 2 }, { 1, 3 }, { 2, 3 } },
-  }
-end
-
-function M.fixture_line()
-  return {
-    vertices = { { 0, 0, 0 }, { 1, 0, 0 } },
-    edges = { { 0, 1 } },
-  }
-end
-
-function M.fixture_point()
-  return {
-    vertices = { { 0, 0, 0 }, { 0, 0, 0 } },
-    edges = { { 0, 1 } },
-  }
-end
-
-function M.fixture_degree1()
-  return {
-    vertices = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 } },
-    edges = { { 0, 1 } },
-  }
-end
-
-function M.fixture_large(n)
-  local v = {}
-  local e = {}
-  for i = 0, n - 1 do
-    local angle = 2 * math.pi * i / n
-    v[#v + 1] = { math.cos(angle), 0, math.sin(angle) }
-    v[#v + 1] = { math.cos(angle), 1, math.sin(angle) }
-  end
-  for i = 0, n - 1 do
-    local base = i * 2
-    local next_base = ((i + 1) % n) * 2
-    e[#e + 1] = { base, next_base }
-    e[#e + 1] = { base + 1, next_base + 1 }
-    e[#e + 1] = { base, base + 1 }
-  end
-  return { vertices = v, edges = e }
-end
-
-function M.fixture_open_chain()
-  return {
-    vertices = { { 0, 0, 0 }, { 1, 0, 0 }, { 2, 0, 0 }, { 3, 0, 0 } },
-    edges = { { 0, 1 }, { 1, 2 }, { 2, 3 } },
   }
 end
 

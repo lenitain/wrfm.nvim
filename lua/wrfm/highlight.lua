@@ -1,10 +1,10 @@
 -- Highlight resolution for wireframe rendering.
 --
--- Every render path (float buffer, inline virt_text, popup) colors the
--- braille art through the single WrfmPreview highlight group, which Neovim
--- resolves by name at draw time. Redefining the group recolors all live
--- views instantly, so this module only has to translate the user-facing
--- `highlight` config value into an nvim_set_hl definition:
+-- Every display path (float buffer, inline virtual lines) colors the braille
+-- art through the single WrfmPreview highlight group, which Neovim resolves by
+-- name at draw time. Redefining the group recolors all live views instantly,
+-- so this module only has to translate the user-facing `highlight` config
+-- value into an nvim_set_hl definition:
 --
 --   - "#RRGGBB"  -> literal foreground color
 --   - any other string -> link to that theme highlight group

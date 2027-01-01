@@ -8,9 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-#### Documentation
-
-- Split user documentation into `docs/SPEC.md`, `docs/INSTALL.md`, `docs/DESIGN.md`, and `docs/PROTOCOL.md`; `README.md` is the product entry and documentation index.
+- Rewrote the plugin around a single display object. `wrfm.from_file()` and `wrfm.from_string()` return a wireframe whose `render()`, `clear()`, `move()`, `set_spin()`, and `frame()` methods control display and animation.
+- Display targets are now generic: a centered or window-anchored float, inline virtual lines in any buffer, and raw frame text for host-owned UIs. Any window, including a dashboard window, can be passed as `window`.
+- Removed the `.wrfm` source preview workflow: inline text compositing (`overflow`, `z_order`), cursor popup/cursor follow, FileType auto-attach, insert-mode hiding, disk/buffer hot reload, bound-buffer mode, and the registry management/report/health commands.
+- Replaced the previous option surface with a small set of wireframe options and configuration defaults. `:Wrfm [file]` and `:WrfmClear [id]` remain as floating viewer commands.
+- Split documentation into README, SPEC, INSTALL, DESIGN, and PROTOCOL for the current display-only interface.
 
 ## [0.0.2] - 2026-10-07
 
